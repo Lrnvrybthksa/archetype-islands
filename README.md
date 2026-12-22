@@ -1,4 +1,4 @@
-# Archetype islands
+# PrinciplesYou islands
 
 A 3D people-skills sim: ten islands, 28 archetypes, team projects, practice talks, a journal, English and Spanish, and a VR mode.
 

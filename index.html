@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Archetype islands</title>
-<meta name="claude:search" content="A 3D personality simulator with ten toy islands and 28 little characters, based on the PrinciplesYou archetypes linked to Ray Dalio. Fly between islands to meet each type, put a team to work on a project and handle its clashes, and practice reading people from clues, and enter your own top three types to rehearse getting along with the others, compare with a friend, or get a crew that helps you finish a real project. Has a practice journal, islands that bloom or storm, English and Spanish, and a VR mode where the browser allows it. Works like a people-skills game or personality type explorer.">
+<title>PrinciplesYou islands</title>
+<meta name="claude:search" content="An unofficial 3D personality simulator with ten toy islands and 28 little characters, based on the PrinciplesYou archetypes linked to Ray Dalio. Fly between islands to meet each type, put a team to work on a project and handle its clashes, and practice reading people from clues, and enter your own top three types to rehearse getting along with the others, compare with a friend, or get a crew that helps you finish a real project. Has a practice journal, islands that bloom or storm, English and Spanish, and a VR mode where the browser allows it. Works like a people-skills game or personality type explorer.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap">
 <style>
 /* Toy archipelago: turquoise sea, peach sky, family colours on the land. Night theme = same place after sunset. */
@@ -62,7 +62,7 @@ a{color:var(--go);font-weight:700}
 textarea{resize:vertical;min-height:96px}label.fam{display:block;margin-top:14px}input,select,textarea{font:600 16px Nunito,sans-serif;width:100%;min-height:44px;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:8px 14px;margin-top:4px}
 </style>
 <div id="app">
-<section id="stage" aria-label="3D islands"><canvas id="cv"></canvas><div id="labels"></div><h1>Archetype islands</h1><button id="back" hidden>All islands</button><div id="tools"><button id="snd" aria-pressed="false">Sound off</button><button id="vr" hidden>Enter VR</button><button id="lng" data-raw>Español</button></div><div id="wait">Raising the islands…</div></section>
+<section id="stage" aria-label="3D islands"><canvas id="cv"></canvas><div id="labels"></div><h1>PrinciplesYou islands</h1><button id="back" hidden>All islands</button><div id="tools"><button id="snd" aria-pressed="false">Sound off</button><button id="vr" hidden>Enter VR</button><button id="lng" data-raw>Español</button></div><div id="wait">Raising the islands…</div></section>
 <main id="panel" tabindex="-1"></main>
 <nav id="nav"><button data-tab="explore">Explore</button><button data-tab="team">Team up</button><button data-tab="read">Read</button><button data-tab="mine">Me</button><button data-tab="finish">Finish</button></nav>
 </div>
@@ -291,7 +291,7 @@ mine(){
  if(k&&A.me&&A[k.who])return talkView(k);
  if(S.quiz){const q=QZ[S.quiz.length];if(q)return`<p class="fam">Quick guess, ${S.quiz.length+1} of ${QZ.length}</p><h2>${q[0]}</h2>${[1,2].map(i=>`<button class="alt" data-qz="${i}">${q[i]}</button>`).join('')}<button class="alt" data-do="quizoff">Pick by hand instead</button>`}
  const three=`<div class="chips">${m.map(i=>chip(i,true,'me')).join('')}</div>`,pickers=picker('me',i=>m.includes(i)),nm=`<label class="fam" for="nm">Name</label><input id="nm" maxlength="16" autocomplete="off" placeholder="Player" value="${esc(S.name)}">`;
- if(m.length<3&&S.sub!=='players'||!m.length)return`<h2>Who’s playing?</h2><p>Add your top three archetypes, strongest first, and the islands adapt to you.</p>${nm}${m.length?`<p class="fam">${m.length} of 3</p>${three}`:''}${m.length?'<button class="go" data-do="enough">That’s me</button>':''}<button class="alt" data-do="quiz">I don’t know mine. Ask me six questions</button><p class="mute">The six questions are a quick guess. For real results, <a href="https://principlesyou.com" target="_blank" rel="noopener">take the PrinciplesYou assessment</a>.</p>${S.players.length>1?`<button class="alt" data-do="rmplayer">Cancel this player</button>`:''}${pickers}`;
+ if(m.length<3&&S.sub!=='players'||!m.length)return`<h2>Who’s playing?</h2><p>Add your top three archetypes, strongest first, and the islands adapt to you.</p>${nm}${m.length?`<p class="fam">${m.length} of 3</p>${three}`:''}${m.length?'<button class="go" data-do="enough">That’s me</button>':''}<button class="alt" data-do="quiz">I don’t know mine. Ask me six questions</button><p class="mute">The six questions are a quick guess. For real results, <a href="https://principlesyou.com" target="_blank" rel="noopener">take the PrinciplesYou assessment</a>.</p><p class="mute">This is an unofficial fan sim: the lines, strengths and advice are a simplified reading, not your results or theirs.</p>${S.players.length>1?`<button class="alt" data-do="rmplayer">Cancel this player</button>`:''}${pickers}`;
  const seg=`<div class="seg">${[['fit','Fit'],['practice','Practice'],['journal','Journal'],['players','Players']].map(x=>`<button data-sub="${x[0]}" aria-pressed="${S.sub===x[0]}">${x[1]}</button>`).join('')}</div>`;
  if(S.sub==='journal'){const L=S.log||[];if(!L.length)return seg+'<h2>Your journal</h2><p>Finish a practice talk and it shows up here: who you met, how it went, and what to try next.</p><button class="go" data-sub="practice">Go practice</button>';
   const cnt={},rough={},met=new Set();L.forEach(e=>{e.miss.forEach(m=>cnt[m]=(cnt[m]||0)+1);e.ty.forEach(t=>met.add(t));if(e.ok<1&&e.ty.length===1)rough[e.ty[0]]=(rough[e.ty[0]]||0)+1;if(e.ok>0&&e.ty.length===1&&!rough[e.ty[0]])rough[e.ty[0]]=-1});
@@ -506,7 +506,7 @@ Team up|Equipo
 Read|Leer
 Me|Yo
 Finish|Terminar
-Archetype islands|Islas de arquetipos
+PrinciplesYou islands|Islas PrinciplesYou
 All islands|Todas las islas
 Sound off|Sonido: no
 Sound on|Sonido: sí
