@@ -205,7 +205,7 @@ const beat=(k,b)=>{if(k.beats)return k.beats[b];const[me0,w]=ends(k),ty=types(me
  if(b===1){const F=g.s<.45?SAMEFR:(k.v2?FR2:FR)[g.k][g.v>0?0:1];return{t:cap(F[0](x)),line:F[1],o:F.slice(2).map((o,i)=>[o[0],i?-1:1,cap(o[1](x))])}}
  const T=A[w].t;let j=0;T.forEach((v,i)=>{if(Math.abs(v)>Math.abs(T[j]))j=i});const h=T[j]>0?1:0;
  return{t:`Now you need something from ${x} by Friday.`,line:line(w,1,k.v),o:[[NEED[j][h],1,WHY[j][h]],['Hint at it and hope they notice',-1,'They didn’t notice. Most people don’t.'],['Do it yourself so you don’t bother them',-1,ty.some(i=>A[i].w[4]>1)?'It gets done, and you’re a little resentful.':'Finishing alone isn’t your strongest event, so it sits half done. Asking was the better move.']]}};
-const talkTo=(w,beats)=>{S.tab='mine';if(w==='mx'){S.mx=shuf(IDS).slice(0,3);setMe()}S.talk={who:w,b:0,pick:null,own:null,rap:1,hist:[],v:Math.random()<.5?1:0,v2:Math.random()<.5?1:0,ord:shuf([0,1,2]),swap:!beats&&S.swap,beats:beats||null};S.pf.own=''};
+const talkTo=(w,beats)=>{S.tab='mine';S.g=null;if(w==='mx'){S.mx=shuf(IDS).slice(0,3);setMe()}S.talk={who:w,b:0,pick:null,own:null,rap:1,hist:[],v:Math.random()<.5?1:0,v2:Math.random()<.5?1:0,ord:shuf([0,1,2]),swap:!beats&&S.swap,beats:beats||null};S.pf.own=''};
 const n=i=>A[i].name, col=i=>FAM[A[i].f][1];
 const tt=(i,k)=>Math.max(-1,Math.min(1,A[i].t[k]*(S.stress?1.5:1)));
 const gap=(a,b)=>{const d=[0,1,2].map(k=>tt(a,k)-tt(b,k));let k=0;d.forEach((v,i)=>{if(Math.abs(v)>Math.abs(d[k]))k=i});return{k,v:d[k],s:Math.abs(d[k])}};
@@ -218,7 +218,7 @@ const bridge=(me,them)=>{if(me===them)return'That’s you too. You’ll click fa
 const cover=t=>[0,1,2,3,4,5].map(k=>Math.max(0,...t.map(i=>A[i].w[k])));
 const WORD=['Gap','Thin','Covered','Strong'];
 /* ---------- state ---------- */
-let S={tab:'explore',fam:null,who:null,mis:0,team:['shaper','investigator','planner','peacekeeper'],run:null,mode:'type',q:null,mine:[],name:'',look:0,talk:null,players:[],cur:0,friend:null,mx:null,vs:false,swap:false,stress:false,walk:false,near:null,sub:'fit',quiz:null,proj:null,done:[],log:[],isle:{},group:[],daily:'',lang:'en',sound:false,tsub:'sim',zf:null,pf:{},msg:'',busy:false};
+let S={tab:'explore',fam:null,who:null,mis:0,team:['shaper','investigator','planner','peacekeeper'],run:null,mode:'type',q:null,mine:[],name:'',look:0,talk:null,players:[],cur:0,friend:null,mx:null,vs:false,g:null,swap:false,stress:false,walk:false,near:null,sub:'fit',quiz:null,proj:null,done:[],log:[],isle:{},group:[],daily:'',lang:'en',sound:false,tsub:'sim',zf:null,pf:{},msg:'',busy:false};
 /* one record per player; kept in this browser, and in the viewer's own Claude storage when the page has it */
 const PF={name:'',mine:[],look:0,proj:null,done:[],log:[],isle:{},group:[],daily:''},copy=v=>JSON.parse(JSON.stringify(v)),uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 const load=()=>{const p=S.players[S.cur]||{};for(const k in PF)S[k]=copy(p[k]??PF[k])};
@@ -289,6 +289,7 @@ read(){
 mine(){
  const m=S.mine,k=S.talk;
  if(k&&A.me&&A[k.who])return talkView(k);
+ if(S.g&&A.me)return gameView();
  if(S.quiz){const q=QZ[S.quiz.length];if(q)return`<p class="fam">Quick guess, ${S.quiz.length+1} of ${QZ.length}</p><h2>${q[0]}</h2>${[1,2].map(i=>`<button class="alt" data-qz="${i}">${q[i]}</button>`).join('')}<button class="alt" data-do="quizoff">Pick by hand instead</button>`}
  const three=`<div class="chips">${m.map(i=>chip(i,true,'me')).join('')}</div>`,pickers=picker('me',i=>m.includes(i)),nm=`<label class="fam" for="nm">Name</label><input id="nm" maxlength="16" autocomplete="off" placeholder="Player" value="${esc(S.name)}">`;
  if(m.length<3&&S.sub!=='players'||!m.length)return`<h2>Who’s playing?</h2><p>Add your top three archetypes, strongest first, and the islands adapt to you.</p>${nm}${m.length?`<p class="fam">${m.length} of 3</p>${three}`:''}${m.length?'<button class="go" data-do="enough">That’s me</button>':''}<button class="alt" data-do="quiz">I don’t know mine. Ask me six questions</button><p class="mute">The six questions are a quick guess. For real results, <a href="https://principlesyou.com" target="_blank" rel="noopener">take the PrinciplesYou assessment</a>.</p><p class="mute">This is an unofficial fan sim: the lines, strengths and advice are a simplified reading, not your results or theirs.</p>${S.players.length>1?`<button class="alt" data-do="rmplayer">Cancel this player</button>`:''}${pickers}`;
@@ -306,7 +307,7 @@ mine(){
   ${row('They fill my gaps',fill)}${row('Least like me',far)}${row('Most like me',near)}<p class="fam">Real people are a mix</p><div class="chips">${A.fr?chip('fr',null,'talk'):''}<button class="chip" data-talk="mx">A stranger with three types</button><button class="chip" data-do="talkrand">Surprise me</button></div>
   <h3>Rehearse something real</h3>${SAM?`<p>Describe what happened, without names. Claude turns it into a scene.</p><label class="fam" for="sit">What happened?</label><textarea id="sit" maxlength="800" placeholder="I shared an idea in a meeting and got shut down…">${esc(S.pf.sit)}</textarea><label class="fam" for="sw">What are they like?</label><select id="sw"><option value="">Not sure, you decide</option>${IDS.map(i=>`<option value="${i}" ${S.pf.sw===i?'selected':''}>${n(i)}</option>`).join('')}</select><button class="go" data-do="situ" ${S.busy?'disabled':''}>${S.busy?'Setting the scene…':'Make it a scene'}</button>${S.msg?`<p role="status">${esc(S.msg)}</p>`:''}<p class="mute">This sends what you type to Claude and counts toward your usage.</p>`:'<p class="mute">This part uses Claude, so it shows up when you open the page signed in to Claude.</p>'}`;
  const c=cover(m),g=[0,1,2,3,4].filter(k=>c[k]<2);let pull=null;m.forEach((a,i)=>m.slice(i+1).forEach(b=>{const q=gap(a,b);if(!pull||q.s>pull.q.s)pull={a,b,q}}));const hi=pull&&(pull.q.v>0?pull.a:pull.b),lo=pull&&(pull.q.v>0?pull.b:pull.a);
- return seg+`<h2>How ${n('me')} fits</h2><p>${list(m.map(n))}, in one person.</p>${S.msg?`<p class="mute">${esc(S.msg)}</p>`:''}${pull&&pull.q.s>.45?`<p><b>The pull inside you:</b> your ${n(hi)} side ${['wants to go now','says it straight','wants a plan'][pull.q.k]}, while your ${n(lo)} side ${['wants to think first','softens it','wants it loose'][pull.q.k]}. People may not know which one they’ll get, so tell them.</p>`:''}
+ return seg+`<h2>How ${n('me')} fits</h2><p>${list(m.map(n))}, in one person.</p>${made()?'<button class="go" data-do="game">Play One more idea, a game for your mix</button>':''}${S.msg?`<p class="mute">${esc(S.msg)}</p>`:''}${pull&&pull.q.s>.45?`<p><b>The pull inside you:</b> your ${n(hi)} side ${['wants to go now','says it straight','wants a plan'][pull.q.k]}, while your ${n(lo)} side ${['wants to think first','softens it','wants it loose'][pull.q.k]}. People may not know which one they’ll get, so tell them.</p>`:''}
  ${bars(c)}<p>${g.length?`You’d likely want help with <b>${list(g.map(k=>low(STEP[k])))}</b>.`:'Your mix touches all five steps. Your risk is doing it all yourself.'}</p><button class="go" data-do="mineteam">Put me on a team</button>${A.fr?vsView():`<h3>You and a friend</h3><p>Add someone else’s three to see where you click and where you clash.</p><button class="alt" data-do="addplayer">Add a friend</button>`}`},
 finish(){
  const p=S.proj,f=S.pf,inp=(id,l,ph,t)=>`<label class="fam" for="${id}">${l}</label><input id="${id}" type="${t||'text'}" maxlength="120" autocomplete="off" placeholder="${ph||''}" value="${esc(f[id])}">`;
@@ -377,9 +378,32 @@ const bump=(i,v)=>{types(i).slice(0,1).forEach(t=>{const f=A[t].f;S.isle[f]=Math
 /* a finished talk goes in the journal once; rewinding and finishing again updates that entry */
 const logTalk=k=>{const ok=k.rap>=3?1:k.rap<1?-1:0,[me,w]=ends(k),miss=k.hist.filter(h=>h&&h.v<1).map(h=>h.b===1?['speed','directness','structure'][gap(side(w,types(me)),w).k]:h.b?'asking':'opening'),e={d:day(),who:A[k.who].mix?A[k.who].name:k.who,ty:types(k.who),ok,miss,real:!!k.beats};
  if(k.logged!==undefined){S.log[0]=e;bump(k.who,ok-k.logged)}else{S.log=[e,...S.log].slice(0,80);bump(k.who,ok)}k.logged=ok;if(k.daily)S.daily=day();saveMine()};
-const act={fam(v){S.fam=+v;S.who=null},who(v){S.tab='explore';S.who=v;S.fam=A[v].f},
- sub(v){S.sub=v;S.msg=''},tog(v){S[v]=!S[v];return 1},ev(v){const r=S.run,x=A[v].w[EV[r.week][0]];r.layers.push({lead:v,lv:Math.max(1,x)});r.trust+=x>2?7:x>1?0:-8;r.phase='evr'},
- pl(v){saveMine();S.cur=+v;S.talk=null;load();setMe();saveMine();S.sub='fit'},vs(v){S.friend=+v;setMe();return 1},wk(v){world&&world.walkZone(+v);return 1},
+/* ---------- One more idea: a small game for Inventor, Explorer and Growth Seeker mixes ---------- */
+const GP={song:['a song cover',['Record the chorus one more time','Turn the guitar down a little','Ask one friend to listen','Use the take you already like','Fix the one off-key note','Export it and name the file']],app:['a small app',['Fix the button that doesn’t work','Test it on one phone','Cut the extra screen','Write the two-line description','Ask one person to try it','Put the link online']],art:['an art piece',['Finish the background','Sign it','Take one good photo of it','Fix the left hand','Stop adding detail','Pick a title']]};
+const GD=['Start a podcast about this','Learn 3D animation first','Make it a whole series','Design a logo before anything else','Switch to a new tool halfway','Buy better gear','Turn it into a business','Start over in another style','Research how the experts do it, all weekend','Build a website for it','Add a VR version','Invent a new instrument','Plan the sequel','Reorganize every folder you own'];
+const GF=[['A little path you’ve never seen leads off to the side. Something is glowing down there.','You found a lantern. Ideas come at you slower now.','lamp'],['A boat with a sign: “Free tour of everything.”','The captain knew a shortcut. Two steps forward.','jump']];
+const GLEN=10,made=()=>S.mine.some(i=>['inventor','explorer','growth'].includes(i)),playing=()=>S.tab==='mine'&&!!S.g&&!!A.me;
+const gTime=g=>9000+(g.wait?5000:0)+(g.lamp?4000:0);
+const gNext=()=>{const g=S.g;g.msg='';if(g.pos>=GLEN){g.ph='end';sound.chime(1);return}if(g.forks<2&&g.pos>=(g.forks?7:3)){g.ph='fork';return}
+ if(!g.deck.length)g.deck=shuf([...GP[g.pr][1].map(t=>[t,1]),...shuf(GD).slice(0,9).map(t=>[t,0])]);g.cur=g.deck.pop();g.told=false;g.left=gTime(g);g.ph='idea'};
+const gPick=v=>{const g=S.g;if(g.ph!=='idea')return;const[t,ok]=g.cur,go=(d,m)=>{g.pos=Math.max(0,Math.min(GLEN,g.pos+d));g.msg=m;g.ph='res'};
+ if(v==='park'){if(!g.jar.includes(t))g.jar.push(t);sound.chime(ok?0:1);return go(1,ok?'Safe in the jar. That one would have helped today, but you kept moving, and that counts.':'Safe in the jar. You kept it, and you kept moving.')}
+ if(v==='use'&&ok){g.used.push(t);sound.chime(1);return go(2,'Yes. That one helps you finish. Two steps forward.')}
+ sound.chime(-1);g.wet++;go(-1,v==='late'?'You were still deciding, and the idea carried you off. Splash.':'Great idea, wrong day. You followed it right off the path. Splash.');if(g.learn.length<2)g.ph='lesson'};
+setInterval(()=>{if(!playing()||document.hidden)return;const g=S.g;if(g.ph!=='idea'||!g.clock)return;g.left-=100;const b=$('#gt');if(b)b.style.width=Math.max(0,g.left/gTime(g)*100)+'%';if(g.left<=0){gPick('late');draw()}},100);
+const gameView=()=>{const g=S.g,quit='<button class="alt" data-do="gquit">Leave the game</button>';
+ if(g.ph==='pick')return`<p class="fam">A game for your mix</p><h2>One more idea</h2><p>You’re walking to the flag to finish one thing. Ideas will fly at you the whole way.</p><p><b>Use it</b> if it helps you finish today. <b>Park it</b> if it’s for another day. The Inventor keeps every one.</p><h3>What are you finishing?</h3>${Object.keys(GP).map(k=>`<button class="alt" data-gp="${k}">${GP[k][0]}</button>`).join('')}<button class="alt" data-do="gclock" aria-pressed="${g.clock}">${g.clock?'Clock: on, but gentle':'Clock: off, take your time'}</button>${quit}`;
+ const top=`<p class="fam">${GP[g.pr][0]}</p><div class="bar"><span>To the flag</span><i><b style="width:${g.pos/GLEN*100}%"></b></i><span>${g.pos} of ${GLEN}</span></div>`;
+ if(g.ph==='idea')return top+`<h2>A new idea!</h2><p class="quote">“${g.cur[0]}”</p>${g.clock?'<div class="bar" style="grid-template-columns:1fr"><i><b id="gt" style="width:'+g.left/gTime(g)*100+'%;background:var(--go);transition:none"></b></i></div>':''}<button class="alt" data-gk="use">Use it: it helps me finish today</button><button class="alt" data-gk="park">Park it: good, but not today</button>${g.told?`<p><b>Growth Seeker:</b> <span>${g.cur[1]?'This one gets you closer to done.':'Lovely, and it starts something new.'}</span></p>`:g.ask?`<button class="alt" data-do="gask">Ask the Growth Seeker (${g.ask} left)</button>`:''}`;
+ if(g.ph==='res')return top+`<p class="quote">${g.msg}</p><button class="go" data-do="gnext">${g.pos>=GLEN?'Reach the flag':'Keep walking'}</button>`;
+ if(g.ph==='lesson')return top+`<h2>What did you learn?</h2><p>${g.msg}</p><p>Your Growth Seeker side gets something out of every fall. Pick one to carry with you.</p>${g.learn.includes('wait')?'':'<button class="alt" data-gl="wait">“I can write it down and decide tomorrow.” Ideas give you more time.</button>'}${g.learn.includes('ask')?'':'<button class="alt" data-gl="ask">“I can ask if it helps me finish.” You get three hints.</button>'}`;
+ if(g.ph==='fork')return top+`<h2>The Explorer spots something</h2><p>${GF[g.forks][0]}</p>${[['peek','Look for one minute, then come back'],['all','Follow it all the way'],['no','Not today, keep walking']].map(o=>`<button class="alt" data-gf="${o[0]}">${o[1]}</button>`).join('')}`;
+ return`<h2>You finished it!</h2><p class="quote">${GP[g.pr][0]}</p>${g.jar.length?`<p><b>The jar kept these safe:</b></p>${g.jar.map(t=>`<p class="log" style="--c:${col('inventor')}"><span>${t}</span></p>`).join('')}<p>You didn’t lose a single idea by finishing first.</p>`:'<p>The jar is empty. You turned every idea into this one thing.</p>'}<p>${g.wet?'You fell in, got something out of it and still made it. That’s how your mix finishes things.':'You never even got your feet wet.'}</p><button class="go" data-tabgo="finish">Now finish a real one</button><button class="alt" data-do="game">Play again</button>${quit}`};
+const act={tabgo(v){S.tab=v;S.g=null},gp(v){Object.assign(S.g,{pr:v,ph:'res',pos:0,msg:'One thing in your hands, one flag ahead. Off you go.'})},gk(v){gPick(v)},
+ gl(v){const g=S.g;g.learn.push(v);if(v==='wait')g.wait=true;else g.ask+=3;gNext()},
+ gf(v){const g=S.g,f=GF[g.forks++],mv=d=>g.pos=Math.max(0,Math.min(GLEN,g.pos+d));g.ph='res';if(v==='peek'){if(f[2]==='lamp'){g.lamp=true;mv(1)}else mv(2);g.msg=f[1];sound.chime(1)}else if(v==='all'){mv(-2);g.msg='What a trip. You saw everything, and the flag is further away now.';sound.chime(-1)}else{mv(1);g.msg='The path will still be there tomorrow. One step closer.'}},fam(v){S.fam=+v;S.who=null},who(v){S.tab='explore';S.who=v;S.fam=A[v].f},
+ sub(v){S.g=null;S.sub=v;S.msg=''},tog(v){S[v]=!S[v];return 1},ev(v){const r=S.run,x=A[v].w[EV[r.week][0]];r.layers.push({lead:v,lv:Math.max(1,x)});r.trust+=x>2?7:x>1?0:-8;r.phase='evr'},
+ pl(v){saveMine();S.cur=+v;S.talk=null;load();setMe();saveMine();S.sub='fit';S.g=null},vs(v){S.friend=+v;setMe();return 1},wk(v){world&&world.walkZone(+v);return 1},
  qz(v){S.quiz.push(+v);if(S.quiz.length===QZ.length){S.mine=guess(S.quiz);S.quiz=null;S.sub='fit';S.msg='This is a quick guess from six questions. You can change your three under Players.';saveMine();setMe()}},nx(v){const t=S.proj.park[+v];endProj();S.pf={pn:t}},
  me(v){S.mine=S.mine.includes(v)?S.mine.filter(i=>i!==v):S.mine.length<3?[...S.mine,v]:S.mine;saveMine();setMe();return S.tab!=='mine'||S.sub==='players'||S.mine.length<3},
  talk(v){talkTo(v)},tk(v){const k=S.talk,g=beat(k,k.b).o[+v][1];k.pick=+v;k.rap+=g;sound.chime(g);k.hist[k.b]={b:k.b,v:g,ord:k.ord};return 1},
@@ -391,7 +415,8 @@ const act={fam(v){S.fam=+v;S.who=null},who(v){S.tab='explore';S.who=v;S.fam=A[v]
  cl(v){const c=S.run.clash;c.pick=+v;const g=clOf(c).o[c.pick][1];bump(c.h,g*.5);bump(c.l,g*.5);saveMine();S.run.trust+=g*(g<0&&(S.stress||c.back!==undefined)?20:14);if(S.run.story&&g<0)S.run.open.push({alt:c.alt,k:c.k,h:c.h,l:c.l,week:c.week,back:c.back});return 1},
  swap(v){const[o,i]=v.split(':');S.team=S.run.team.map(x=>x===o?i:x);start()},
  mode(v){S.mode=v;newQ()},g(v){S.q.g=S.mode!=='fam'?v:+v;S.q.clues=3;return 1},ap(v){S.q.p=+v;return 1},
- do(v){if(v==='daily'){talkTo(visitor());S.talk.daily=true;S.talk.swap=false}if(v==='gadd'){const f=S.pf,m=[...new Set([f.g1,f.g2,f.g3].filter(i=>IDS.includes(i)))];if(!(f.gn||'').trim()||!m.length){S.msg='Add a name and at least one type.';return 1}S.msg='';S.group.push({name:f.gn.trim().slice(0,16),mine:m});['gn','g1','g2','g3'].forEach(k=>f[k]='');saveMine();setMe();return 1}
+ do(v){if(v==='game'){S.tab='mine';S.talk=null;S.quiz=null;S.g={ph:'pick',pr:'song',pos:0,clock:!(S.g&&S.g.clock===false),deck:[],cur:null,left:0,jar:[],used:[],learn:[],ask:0,wet:0,forks:0,wait:false,lamp:false,told:false,msg:''}}if(v==='gquit')S.g=null;if(v==='gclock'){S.g.clock=!S.g.clock;return 1}if(v==='gnext')gNext();if(v==='gask'){S.g.ask--;S.g.told=true;return 1}
+  if(v==='daily'){talkTo(visitor());S.talk.daily=true;S.talk.swap=false}if(v==='gadd'){const f=S.pf,m=[...new Set([f.g1,f.g2,f.g3].filter(i=>IDS.includes(i)))];if(!(f.gn||'').trim()||!m.length){S.msg='Add a name and at least one type.';return 1}S.msg='';S.group.push({name:f.gn.trim().slice(0,16),mine:m});['gn','g1','g2','g3'].forEach(k=>f[k]='');saveMine();setMe();return 1}
   if(v==='gteam'){S.tsub='sim';S.run=null;S.team=[...(A.me?['me']:[]),...S.group.map((g,i)=>'g'+i)].slice(0,5)}
   if(v==='story')story();if(v==='duo'){S.tab='team';S.run=null;S.team=['me','fr',...filler().slice(0,2)]}
   if(v==='walk'){S.walk=!S.walk;S.who=S.fam=S.near=null}if(v==='quiz')S.quiz=[];if(v==='quizoff')S.quiz=null;if(v==='enough')S.sub='players';if(v==='own'){askOwn();return 2}if(v==='situ'){askScene();return 2}
@@ -403,7 +428,7 @@ const act={fam(v){S.fam=+v;S.who=null},who(v){S.tab='explore';S.who=v;S.fam=A[v]
   if(v==='run')start();if(v==='next')next();if(v==='edit')S.run=null;if(v==='clue'){S.q.clues++;return 1}if(v==='newq')newQ();if(v==='mineteam'){S.tab='team';S.run=null;S.team=['me',...filler()]}if(v==='talkend')S.talk=null;if(v==='talkrand')talkTo(pick(IDS.filter(i=>!S.mine.includes(i))));if(v==='talknext'){S.talk.b++;if(S.talk.b>2)logTalk(S.talk);S.talk.pick=null;S.talk.own=null;S.pf.own='';S.msg='';S.talk.ord=shuf([0,1,2])}if(v==='look'){S.look=(S.look+1)%24;saveMine();return 1}}};
 const panel=$('#panel');
 const sift=()=>{const v=(S.pf.find||'').trim().toLowerCase();document.querySelectorAll('.pk').forEach(p=>{const f=p.querySelector('h3').textContent.toLowerCase().includes(v);let any=false;p.querySelectorAll('.chip').forEach(c=>{c.hidden=!(f||c.textContent.toLowerCase().includes(v));any=any||!c.hidden});p.hidden=!any})};
-const wel=()=>S.tab==='mine'&&!S.talk&&S.sub!=='players'&&S.mine.length<3,row=()=>S.tab==='mine'&&!!A.me&&!wel(),picking=()=>S.tab==='team'&&!S.run&&S.tsub==='sim'||wel()&&!S.quiz;
+const wel=()=>S.tab==='mine'&&!S.talk&&!S.g&&S.sub!=='players'&&S.mine.length<3,row=()=>S.tab==='mine'&&!!A.me&&!wel()&&!S.g,picking=()=>S.tab==='team'&&!S.run&&S.tsub==='sim'||wel()&&!S.quiz;
 /* ---------- Spanish. Data tables below run in the same order as the English ones; UI pairs are English|Spanish. {0} is a name. ---------- */
 const ES={
 A:`Comandante|Decidido, directo, disciplinado|Poner la vara alta y conseguir resultados|Puede agotarse y no notar cómo se sienten los demás|Se para al frente y reparte tareas antes de que alguien se siente.|Esta es la meta. ¿Quién se encarga de qué?|Podemos hablarlo cuando esté terminado.|Empieza por lo esencial y luego di de qué te encargas tú.|Empieza con una historia larga sobre cómo se siente cada quien.|La versión corta, por favor.|Decidan y luego ajustamos.|Decirles lo que hay que hacer
@@ -906,7 +931,6 @@ Hand it to the Inventor.|Dásela al Inventor.
 You get it back when this is finished.|Te la devuelve cuando termines esto.
 Holding {0} so far.|Lleva {0} guardadas.
 New idea|Idea nueva
-Park it|Guardarla
 Drop this project|Dejar este proyecto
 What can we cut?|¿Qué recortamos?
 Put it on the calendar.|Ponlo en el calendario.
@@ -924,7 +948,109 @@ Ship|Publicar
 {0}:|{0}:
 This is an unofficial fan sim: the lines, strengths and advice are a simplified reading, not your results or theirs.|Este es un simulador no oficial: las frases, fortalezas y consejos son una lectura simplificada, no tus resultados ni los de nadie.
 the first move|el primer paso
-✓ {0}|✓ {0}`;
+✓ {0}|✓ {0}
+Play One more idea, a game for your mix|Jugar a Una idea más, un juego para tu mezcla
+A game for your mix|Un juego para tu mezcla
+One more idea|Una idea más
+You’re walking to the flag to finish one thing.|Caminas hacia la bandera para terminar una sola cosa.
+Ideas will fly at you the whole way.|Las ideas te van a llover todo el camino.
+Use it|Úsala
+if it helps you finish today.|si te ayuda a terminar hoy.
+Park it|Guárdala
+if it’s for another day.|si es para otro día.
+The Inventor keeps every one.|El Inventor las cuida todas.
+a song cover|un cover
+a small app|una app pequeña
+an art piece|una obra de arte
+Clock: on, but gentle|Reloj: sí, pero tranquilo
+Clock: off, take your time|Reloj: no, tómate tu tiempo
+Leave the game|Salir del juego
+To the flag|A la bandera
+{0} of {1}|{0} de {1}
+A new idea!|¡Una idea nueva!
+Use it: it helps me finish today|Usarla: me ayuda a terminar hoy
+Park it: good, but not today|Guardarla: es buena, pero hoy no
+Growth Seeker:|Buscador de Crecimiento:
+This one gets you closer to done.|Esta te acerca a terminar.
+Lovely, and it starts something new.|Es linda, y empieza algo nuevo.
+Ask the Growth Seeker ({0} left)|Preguntarle al Buscador de Crecimiento (quedan {0})
+Reach the flag|Llegar a la bandera
+Keep walking|Seguir caminando
+What did you learn?|¿Qué aprendiste?
+Your Growth Seeker side gets something out of every fall.|Tu lado Buscador de Crecimiento saca algo de cada caída.
+Pick one to carry with you.|Elige una para llevar contigo.
+“I can write it down and decide tomorrow.” Ideas give you more time.|«Puedo anotarla y decidir mañana». Las ideas te dan más tiempo.
+“I can ask if it helps me finish.” You get three hints.|«Puedo preguntar si me ayuda a terminar». Recibes tres pistas.
+The Explorer spots something|El Explorador vio algo
+Look for one minute, then come back|Mirar un minuto y regresar
+Follow it all the way|Seguirlo hasta el final
+Not today, keep walking|Hoy no, seguir caminando
+You finished it!|¡Lo terminaste!
+The jar kept these safe:|El frasco guardó estas:
+You didn’t lose a single idea by finishing first.|No perdiste ni una idea por terminar primero.
+The jar is empty.|El frasco está vacío.
+You turned every idea into this one thing.|Convertiste cada idea en esta sola cosa.
+You fell in, got something out of it and still made it.|Te caíste, sacaste algo de eso y aun así llegaste.
+That’s how your mix finishes things.|Así termina las cosas tu mezcla.
+You never even got your feet wet.|Ni siquiera te mojaste los pies.
+Now finish a real one|Ahora termina uno real
+Play again|Jugar otra vez
+One thing in your hands, one flag ahead.|Una cosa en tus manos, una bandera adelante.
+Off you go.|Adelante.
+Safe in the jar.|A salvo en el frasco.
+That one would have helped today, but you kept moving, and that counts.|Esa habría ayudado hoy, pero seguiste avanzando, y eso cuenta.
+You kept it, and you kept moving.|La conservaste, y seguiste avanzando.
+Yes.|Sí.
+That one helps you finish.|Esa te ayuda a terminar.
+Two steps forward.|Dos pasos adelante.
+You were still deciding, and the idea carried you off.|Seguías decidiendo, y la idea te llevó.
+Splash.|¡Splash!
+Great idea, wrong day.|Gran idea, día equivocado.
+You followed it right off the path.|La seguiste hasta salirte del camino.
+What a trip.|Qué viaje.
+You saw everything, and the flag is further away now.|Lo viste todo, y ahora la bandera está más lejos.
+The path will still be there tomorrow.|El camino seguirá ahí mañana.
+One step closer.|Un paso más cerca.
+A little path you’ve never seen leads off to the side.|Un caminito que nunca has visto sale hacia un lado.
+Something is glowing down there.|Algo brilla allá abajo.
+You found a lantern.|Encontraste una linterna.
+Ideas come at you slower now.|Ahora las ideas llegan más despacio.
+A boat with a sign: “Free tour of everything.”|Un barco con un letrero: «Tour gratis de todo».
+The captain knew a shortcut.|El capitán conocía un atajo.
+Ooh, what’s that?|Uy, ¿qué es eso?
+So, what did we learn?|Entonces, ¿qué aprendimos?
+Record the chorus one more time|Grabar el coro una vez más
+Turn the guitar down a little|Bajarle un poco a la guitarra
+Ask one friend to listen|Pedirle a un amigo que escuche
+Use the take you already like|Usar la toma que ya te gusta
+Fix the one off-key note|Arreglar la única nota desafinada
+Export it and name the file|Exportarlo y ponerle nombre
+Fix the button that doesn’t work|Arreglar el botón que no funciona
+Test it on one phone|Probarla en un teléfono
+Cut the extra screen|Quitar la pantalla que sobra
+Write the two-line description|Escribir la descripción de dos líneas
+Ask one person to try it|Pedirle a una persona que la pruebe
+Put the link online|Publicar el enlace
+Finish the background|Terminar el fondo
+Sign it|Firmarla
+Take one good photo of it|Tomarle una buena foto
+Fix the left hand|Arreglar la mano izquierda
+Stop adding detail|Dejar de agregar detalles
+Pick a title|Elegir un título
+Start a podcast about this|Empezar un podcast sobre esto
+Learn 3D animation first|Aprender animación 3D primero
+Make it a whole series|Convertirlo en toda una serie
+Design a logo before anything else|Diseñar un logo antes que nada
+Switch to a new tool halfway|Cambiar de herramienta a medio camino
+Buy better gear|Comprar mejor equipo
+Turn it into a business|Convertirlo en negocio
+Start over in another style|Empezar de nuevo en otro estilo
+Research how the experts do it, all weekend|Investigar cómo lo hacen los expertos, todo el fin de semana
+Build a website for it|Hacerle un sitio web
+Add a VR version|Agregar una versión en VR
+Invent a new instrument|Inventar un instrumento nuevo
+Plan the sequel|Planear la secuela
+Reorganize every folder you own|Reorganizar todas tus carpetas`;
 const TR=(()=>{const M=new Map(),P=[],lc=s=>s[0].toLowerCase()+s.slice(1),miss=new Set();
  const add=(en,es)=>{if(!en||!es)return;en=en.trim();es=es.trim();if(/\{\d\}/.test(en)){const ord=[];const re=en.split(/(\{\d\})/).map((x,i)=>i%2?(ord.push(+x[1]),'(.+?)'):x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('');P.push({n:en.replace(/\{\d\}/g,'').length,re:new RegExp('^'+re+'$','i'),ord,es})}else M.set(lc(en),es)};
  const flat=(en,k)=>{const es=ES[k].split('\n').join('|').split('|');if(en.length!==es.length)console.error('ES '+k,en.length,es.length);en.forEach((e,i)=>add(e,es[i]))};
@@ -947,13 +1073,13 @@ const localize=(root,fixed)=>{if(!root||(S.lang!=='es'&&!fixed))return;const es=
  if(es&&root.querySelectorAll)root.querySelectorAll('[placeholder]').forEach(e=>e.placeholder=TR.t(e.placeholder))};
 const draw=keep=>{if(S.tab==='read'&&!S.q)newQ();const y=panel.scrollTop;panel.innerHTML=V[S.tab]();sift();localize(panel);panel.scrollTop=keep?y:0;
  document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===S.tab));
- $('#back').hidden=!(S.tab==='explore'&&S.fam!==null||picking()&&S.zf!==null);$('#stage').toggleAttribute('data-close',S.tab==='read'||row()||S.walk||S.tab==='finish'&&!!S.proj||!!(S.tab==='team'&&S.run)||!$('#back').hidden);world&&world.sync()};
+ $('#back').hidden=!(S.tab==='explore'&&S.fam!==null||picking()&&S.zf!==null);$('#stage').toggleAttribute('data-close',S.tab==='read'||row()||playing()||S.walk||S.tab==='finish'&&!!S.proj||!!(S.tab==='team'&&S.run)||!$('#back').hidden);world&&world.sync()};
 const fire=(k,v)=>{const x=act[k](v);if(x!==2)draw(x)};
 panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=Object.entries(b.dataset)[0];if(d)fire(d[0],d[1])});
 panel.addEventListener('input',e=>{const f=e.target;if(f.id==='nd'&&S.proj){if(f.value){S.proj.date=f.value;saveMine()}}else if(f.id!=='nm')S.pf[f.id]=f.value;if(f.id==='find')sift();if(e.target.id==='nm'){S.name=e.target.value;saveMine();setMe();world&&world.sync()}});
 $('#snd').onclick=()=>{S.sound=!S.sound;saveUi();sound.set(S.sound);ui()};$('#lng').onclick=()=>{S.lang=S.lang==='es'?'en':'es';saveUi();ui();draw(true)};
 const ui=()=>{$('#snd').textContent=S.sound?'Sound on':'Sound off';$('#snd').setAttribute('aria-pressed',S.sound);$('#lng').textContent=S.lang==='es'?'English':'Español';document.documentElement.lang=S.lang;['#nav','#stage h1','#back','#snd','#vr'].forEach(q=>localize($(q),1))};
-$('#nav').addEventListener('click',e=>{const t=e.target.dataset.tab;if(!t)return;S.msg='';S.zf=null;if(t==='mine'&&S.tab==='mine')S.talk=null;if(t==='explore'&&S.tab==='explore')S.walk=false;if(t==='explore'&&S.tab==='explore')S.fam=S.who=null;S.tab=t;draw()});
+$('#nav').addEventListener('click',e=>{const t=e.target.dataset.tab;if(!t)return;S.msg='';S.zf=null;if(t==='mine'&&S.tab==='mine')S.talk=S.g=null;if(t==='explore'&&S.tab==='explore')S.walk=false;if(t==='explore'&&S.tab==='explore')S.fam=S.who=null;S.tab=t;draw()});
 $('#back').onclick=()=>{if(S.zf!==null&&picking())S.zf=null;else if(S.who){S.who=null;if(S.walk)S.fam=null}else S.fam=null;draw()};
 
 /* ---------- sound: all synthesized; waves, a slow tune per family, and a babble voice per person ---------- */
@@ -1049,6 +1175,21 @@ const walkTo=(to,who)=>{const p=ppl.me;if(!p)return;const a=zone(p.g.position),b
  const g=(k,z)=>isl[k].g.localToWorld(new T.Vector3(0,0,z));p.path=a===b?[t]:[...(a>=0?[g(a,3.4),g(a,10)]:[]),...(b>=0?[g(b,10),g(b,3.4)]:[]),t];p.end=who?Math.atan2(ppl[who].g.position.x-t.x,ppl[who].g.position.z-t.z):undefined;const th=b<0?0:isl[b].a+Math.PI;Q.th=C.th+Math.atan2(Math.sin(th-C.th),Math.cos(th-C.th))};
 const goTo=who=>{const q=ppl[who].g.position,k=isl[A[who].f],g=k.g.localToWorld(new T.Vector3(0,0,4)).sub(q).setLength(1.15);walkTo(q.clone().add(g),who)};
 const walkZone=k=>walkTo(k<0?new T.Vector3(0,0,1.5):isl[k].g.localToWorld(new T.Vector3(0,0,2.9)));
+/* the stepping-stone path for One more idea, out in front of the islands */
+const GZ=46,sx=i=>-8.5+i*1.7,gw=new T.Group();gw.visible=false;sc.add(gw);
+gw.add(mesh([...Array.from({length:GLEN},(_,i)=>cyl(.62,.7,.5,['#e2483d','#ef7a28','#f0b41c','#3ba657','#0f8b9c'][i%5],sx(i),-.25,GZ,0,i,0,9)),cyl(1.7,1.4,1.2,'#f3dcae',sx(-1.4),-.6,GZ,0,0,0,11),cyl(2.6,2,1.3,'#f3dcae',sx(GLEN)+1.4,-.65,GZ,0,0,0,13),cyl(2.2,2.3,.2,'#a9dcb3',sx(GLEN)+1.4,-.02,GZ,0,0,0,13),cyl(.06,.06,4,dk,sx(GLEN)+1.6,2,GZ-.6),box(1.5,.9,.06,'#e2483d',sx(GLEN)+2.35,3.5,GZ-.6)],flat));
+const raft=new T.Group(),balls=[];raft.add(mesh([box(1.9,.18,1.5,wood,0,-.45,0),cyl(.5,.42,.12,'#ffd257',.45,-.3,0)]));const glass=new T.Mesh(new T.CylinderGeometry(.46,.42,1.05,18,1,true),new T.MeshLambertMaterial({color:0xdff6ff,transparent:true,opacity:.38,side:T.DoubleSide,depthWrite:false}));glass.position.set(.45,.28,0);raft.add(glass);
+for(let i=0;i<14;i++){const b=mesh([ball(.13,['#fff3a0','#ffd257','#e9528f','#9dbdf5','#5cc277'][i%5],0,0,0)]);b.position.set(.45+Math.sin(i*2.4)*.23,-.12+Math.floor(i/4)*.23,Math.cos(i*2.4)*.23);b.visible=false;raft.add(b);balls.push(b)}gw.add(raft);
+const idea=mesh([ball(.34,'#fff3a0',0,0,0),cyl(.15,.13,.24,dk,0,-.38,0),...[0,1,2,3,4].map(i=>box(.05,.2,.05,'#ffd257',Math.sin(i*1.256+.6)*.56,Math.cos(i*1.256+.6)*.56,0,0,0,-(i*1.256+.6)))]);gw.add(idea);
+const cf=new T.BufferGeometry(),cp=[],cc=[];for(let i=0;i<170;i++){cp.push(sx(GLEN)+1.2+(Math.random()-.5)*9,Math.random()*6,GZ+(Math.random()-.5)*4);const c=new T.Color(FAM[i%10][1]);cc.push(c.r,c.g,c.b)}cf.setAttribute('position',new T.Float32BufferAttribute(cp,3));cf.setAttribute('color',new T.Float32BufferAttribute(cc,3));const conf=new T.Points(cf,new T.PointsMaterial({size:.17,vertexColors:true}));conf.visible=false;gw.add(conf);
+const CREW=['me','growth','explorer','inventor'];let inG=false;
+const gameSync=()=>{const on=playing();gw.visible=on;if(!on){if(inG)CREW.forEach(i=>{const p=ppl[i];if(p){p.g.position.copy(p.home);p.path=[];p.end=p.homeRy;p.at=null}});inG=false;return}
+ const g=S.g,x=sx(g.pos),wet=g.ph==='lesson'||g.ph==='res'&&/Splash/.test(g.msg),fin=g.ph==='end',at={me:fin?[sx(GLEN)+1.3,0,GZ+.6]:wet?[x,-.62,GZ+1.15]:g.pos===0?[sx(-1),0,GZ]:[x+(g.pos>=GLEN?.5:0),0,GZ],growth:fin?[sx(GLEN)+.2,0,GZ+.3]:[sx(Math.max(-1.9,g.pos-1.05)),0,GZ-(g.pos<2?.6:0)],explorer:[fin?sx(GLEN)+2.5:Math.min(sx(GLEN)+2.4,sx(g.pos+1)),0,g.pos>=GLEN-1?GZ-.5:GZ],inventor:[x+3,-.36,GZ-1.9]};
+ CREW.forEach(i=>{const p=ppl[i];if(!p)return;const t=new T.Vector3(...at[i]);p.at=null;p.end=fin?0:Math.PI/2-.35;if(i==='inventor')p.end=.4;p.talk=fin?2:i==='explorer'&&g.ph==='fork'||i==='growth'&&g.ph==='lesson'?1:0;if(!inG||i==='inventor'&&!still&&p.g.position.distanceTo(t)>30){p.g.position.copy(t);p.path=[]}else p.path=[t]});
+ inG=true;idea.visible=g.ph==='idea';conf.visible=fin;balls.forEach((b,i)=>b.visible=i<g.jar.length)};
+const gameTick=(dt,t)=>{const g=S.g,p=ppl.me.g.position;Q.t.x=p.x+.7;raft.position.set(ppl.inventor.g.position.x-.1,still?0:Math.sin(t*1.7)*.04,ppl.inventor.g.position.z);
+ if(idea.visible){const f=g.clock?Math.max(0,g.left/gTime(g)):.55+(still?0:Math.sin(t)*.05);idea.position.set(p.x+.6+f*2.3,2.05+f*.55+(still?0:Math.sin(t*3)*.08),GZ+.2);idea.rotation.y=still?0:Math.sin(t*2)*.5}
+ if(conf.visible&&!still){const a=cf.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)-dt*1.5;if(y<0)y+=6;a.setY(i,y);a.setX(i,a.getX(i)+Math.sin(t*2+i)*dt*.3)}a.needsUpdate=true}};
 const walking=()=>S.walk&&S.tab==='explore'&&!!ppl.me;
 const all=()=>Object.keys(ppl);
 /* rings under the viewer's three */
@@ -1064,7 +1205,8 @@ const over=(p,h)=>v=>{v.copy(p.g.position);v.y+=h*p.g.scale.x};
 const C={t:new T.Vector3(),th:0,ph:.8,r:60},Q={t:new T.Vector3(),th:0,ph:.8,r:60};let asp=1,key='';
 const tan=Math.tan(19*Math.PI/180);
 const aim=(x,y,z,th,ph,w,h)=>{Q.t.set(x,y,z);Q.th=C.th+Math.atan2(Math.sin(th-C.th),Math.cos(th-C.th));Q.ph=ph;Q.r=Math.max(w/(tan*asp),h/tan)};
-const frame=()=>{if(row()||S.tab==='team'&&!S.run&&S.tsub==='map'&&(A.me||S.group.length)){S.talk&&S.tab==='mine'?aim(0,1.25,1,0,1.38,2.7,1.85):aim(0,1.15,1,0,1.34,3.9,2.1);return}
+const frame=()=>{if(playing()){aim(ppl.me.g.position.x+.7,1.35,GZ,0,1.32,3.7,2.75);return}
+ if(row()||S.tab==='team'&&!S.run&&S.tsub==='map'&&(A.me||S.group.length)){S.talk&&S.tab==='mine'?aim(0,1.25,1,0,1.38,2.7,1.85):aim(0,1.15,1,0,1.34,3.9,2.1);return}
  if(walking()&&!S.who){const p=ppl.me.g.position;aim(p.x,1.1,p.z,zone(p)<0?0:isl[zone(p)].a+Math.PI,1.12,5,3.8);return}
  if(S.tab==='team'&&S.run||S.tab==='finish'&&S.proj)aim(0,2,-.2,0,1.3,4.1,3.3);else if(S.tab==='read')aim(0,1.15,1.6,0,1.36,2,1.7);
  else if(S.tab==='explore'&&S.who){const p=ppl[S.who];aim(p.home.x,1.05,p.home.z,p.homeRy-.25,1.36,1.7,1.5)}
@@ -1075,7 +1217,7 @@ const slot=(j,m)=>{const a=(m===1?0:(j/(m-1)-.5))*2;return[new T.Vector3(a*(m>4?
 const sync=()=>{dressMe();const run=S.tab==='team'?S.run:null,B=build(),W0=walking(),pj=S.tab==='finish'?S.proj:null,gm=S.tab==='team'&&!run&&S.tsub==='map'?[...(A.me?['me']:[]),...S.group.map((g,i)=>'g'+i)].slice(0,5):[],vis=S.tab==='explore'&&S.fam===null&&!S.who&&!S.walk&&A.me&&S.daily!==day()?visitor():null,mine=row(),tk=mine&&S.talk&&A[S.talk.who]?S.talk:null,out=run?run.team:pj?[...new Set([A.me?'me':'coach',pj.i<pj.steps.length?pj.steps[pj.i].w:'growth','enforcer','inventor'])]:tk?ends(tk):mine?[S.mine[0],'me',...S.mine.slice(1)]:gm.length?gm:vis?[vis]:[];
  isl.forEach((I,k)=>{const v=S.isle[k]||0;I.fl.forEach((m,i)=>m.visible=v>=i+1);I.li.visible=v>=3;I.st.visible=v<=-1});
  Object.keys(mk).forEach(i=>{if(ppl[i])ppl[i].g.visible=out.includes(i)||(i==='me'&&!run&&!pj&&!gm.length&&S.tab!=='read')});
- if(ppl.me&&!W0&&ppl.me.g.position.length()>7){ppl.me.g.position.copy(ppl.me.home);ppl.me.path=[];ppl.me.end=0}
+ if(ppl.me&&!W0&&!playing()&&ppl.me.g.position.length()>7){ppl.me.g.position.copy(ppl.me.home);ppl.me.path=[];ppl.me.end=0}
  all().forEach(id=>{const p=ppl[id],j=out.indexOf(id);if(j>=0){const D=tk?1.5-Math.min(4,Math.max(0,tk.rap))*.17:0,[s,ry]=tk?[new T.Vector3(j?D:-D,0,1.2),j?-1:1]:vis?[new T.Vector3(2,0,2.6),-.2]:slot(j,out.length);if(p.at!=='mid'&&!A[id].mix){go(p,s,ry,1);p.at='mid'}else go(p,s,ry)}
   else if(p.at==='mid'){p.at=null;p.path=!A[id]||A[id].mix?[p.home.clone()]:[p.gate2.clone(),p.gate.clone(),p.home.clone()];p.end=p.homeRy}p.talk=0});
  rings.forEach((r,k)=>{r.visible=!!S.mine[k]});
@@ -1084,10 +1226,12 @@ const sync=()=>{dressMe();const run=S.tab==='team'?S.run:null,B=build(),W0=walki
  while(blocks.length<want){const k=blocks.length,L=B.L[k],lv=L.lv,w=lv>2?2.1:lv>1?1.75:1.25;const m=mesh([box(w,lv>1?.74:.42,w,lv>1?STEPC[k]:'#9aa5a8'),...(lv>2?[box(w+.12,.1,w+.12,W,0,.33,0)]:[])]);
   const y=blocks.reduce((s,b)=>s+b.h,0),h=lv>1?.76:.44;m.h=h;m.ty=y+h/2;m.position.set(lv>1?0:(k%2?.35:-.35),still?m.ty:m.ty+5+k,0);m.rotation.y=lv>1?0:.5;m.rotation.z=lv>1?0:(k%2?.12:-.12);tower.add(m);blocks.push(m)}
  const mq=S.tab==='read'&&S.q?S.q.id+(S.q.g!==null):'';if(mq!==(mys?mys.key:'')){if(mys){sc.remove(mys.g);mys=null}if(mq){mys=person(A[S.q.id],IDS.indexOf(S.q.id),S.q.g===null);mys.key=mq;mys.g.position.set(0,0,1.6);mys.end=0;if(S.q.g===null)mys.g.scale.setScalar(1.05)}}
+gameSync();
  /* labels */
  box$.textContent='';labs=[];say0='';
  blocks.forEach((b,k)=>label(B.t[k],'blk',v=>{v.set(b.position.x,b.position.y-.12,1.05-1.5)}));
- if(pj){out.forEach(i=>label(n(i),'',over(ppl[i],-.25)));if(pj.i<pj.steps.length){const x=pj.steps[pj.i];ppl[x.w].talk=1;label(x.say,'say',over(ppl[x.w],2.15))}else out.forEach(i=>ppl[i].talk=2)}
+ if(playing()){const g=S.g;label(n('me'),'',over(ppl.me,-.25));if(g.ph==='idea'){label(g.cur[0],'say',v=>{v.copy(idea.position);v.y+=.65});sound.say('inventor',g.cur[0])}else if(g.ph==='fork'){label('Ooh, what’s that?','say',over(ppl.explorer,2.15));sound.say('explorer','Ooh, what’s that?')}else if(g.ph==='lesson'){label('So, what did we learn?','say',over(ppl.growth,2.15));sound.say('growth','So, what did we learn?')}else if(g.ph!=='end')['growth','explorer','inventor'].forEach(i=>label(n(i),'',over(ppl[i],2.3)))}
+ else if(pj){out.forEach(i=>label(n(i),'',over(ppl[i],-.25)));if(pj.i<pj.steps.length){const x=pj.steps[pj.i];ppl[x.w].talk=1;label(x.say,'say',over(ppl[x.w],2.15))}else out.forEach(i=>ppl[i].talk=2)}
  else if(W0&&!S.who){if(S.near){label(n(S.near),'',over(ppl[S.near],-.2));label(A[S.near].say[0],'say',over(ppl[S.near],2.15));ppl[S.near].talk=1}}
  else if(run){run.team.forEach(i=>label(n(i),'',over(ppl[i],-.25)));
   if(run.phase==='evr'){const l=run.layers[run.week];ppl[l.lead].talk=l.lv>2?2:1;label(A[l.lead].say[0],'say',over(ppl[l.lead],2.15))}
@@ -1102,7 +1246,7 @@ const sync=()=>{dressMe();const run=S.tab==='team'?S.run:null,B=build(),W0=walki
  else FAM.forEach((f,k)=>label(f[0],'',v=>{const p=isl[k].g.position;v.copy(p);if(p.z>3){v.multiplyScalar(1.27);v.y=-1.6}else{v.y=4.1;v.x*=p.z<-12?1.4:1}},()=>{if(picking()){S.zf=k;draw(true)}else{S.tab='explore';fire('fam',k)}}));
  if(say0&&!run){const w=tk?ends(tk)[1]:pj&&pj.i<pj.steps.length?pj.steps[pj.i].w:S.near||(S.q&&S.tab==='read'?S.q.id:null);if(w&&A[w])sound.say(w,say0)}
  if(VR.on)VR.refresh();
- const nk=[S.tab,S.fam,S.who,!!run,!!tk,!!mine,!!pj,S.walk,!!gm.length,picking()?S.zf:''].join();if(nk!==key){key=nk;frame()}};
+ const nk=[S.tab,S.fam,S.who,playing(),!!run,!!tk,!!mine,!!pj,S.walk,!!gm.length,picking()?S.zf:''].join();if(nk!==key){key=nk;frame()}};
 /* motion */
 const pose=(p,t)=>{let l=0,r=0,lz=-.15,rz=.15,by=0,ry=0,tilt=0;const s=Math.sin,q=t+p.k*1.7,g=p.a.g;
  if(p.walk){l=s(t*11)*.8;r=-l;p.l1.rotation.x=-l;p.l2.rotation.x=l;by=Math.abs(s(t*11))*.06}
@@ -1149,7 +1293,7 @@ const VR=(()=>{const PW=880,PH=1180,cvs=document.createElement('canvas');cvs.wid
  const sprite=(t,big)=>{const c=document.createElement('canvas'),x=c.getContext('2d');x.font='700 40px Nunito,sans-serif';const L=[];let l='';for(const w of t.split(' ')){if(l&&x.measureText(l+' '+w).width>460){L.push(l);l=w}else l=l?l+' '+w:w}L.push(l);const W=Math.max(...L.map(k=>x.measureText(k).width))+48;c.width=W;c.height=L.length*48+32;x.font='700 40px Nunito,sans-serif';x.fillStyle='#fff';x.fillRect(0,0,W,c.height);x.fillStyle='#0d2f36';L.forEach((k,i)=>x.fillText(k,24,54+i*48));const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),fog:false}));const k=big?.0022:.0016;s.scale.set(W*k,c.height*k,1);s.center.set(.5,0);sc.add(s);return s};
  const clear=()=>{sprites.forEach(s=>{sc.remove(s.s);s.s.material.map.dispose();s.s.material.dispose()});sprites=[]};
  const place=()=>{let x=0,z=0,th=Q.th,d=3.3;const t=Q.t;if(S.tab==='mine'&&S.talk&&row()){const p=ppl[ends(S.talk)[0]].path.slice(-1)[0]||ppl[ends(S.talk)[0]].g.position;rig.position.set(p.x-.35,0,p.z);rig.rotation.y=-Math.PI/2;return}
-  if(S.tab==='explore'&&S.who){x=t.x;z=t.z;d=1.9}else if(S.tab==='explore'&&S.fam!==null||picking()&&S.zf!==null){x=t.x;z=t.z;d=3.2}else if(S.tab==='read'){z=1.6;d=2.1}else if(S.run&&S.tab==='team'||S.tab==='finish'&&S.proj||row()){d=4.2}
+  if(S.tab==='explore'&&S.who){x=t.x;z=t.z;d=1.9}else if(S.tab==='explore'&&S.fam!==null||picking()&&S.zf!==null){x=t.x;z=t.z;d=3.2}else if(S.tab==='read'){z=1.6;d=2.1}else if(playing()){x=t.x;z=t.z;d=4.6}else if(S.run&&S.tab==='team'||S.tab==='finish'&&S.proj||row()){d=4.2}
   rig.position.set(x+Math.sin(th)*d,0,z+Math.cos(th)*d);rig.rotation.y=th};
  let pk='';const api={on:false,refresh(){off=Math.min(off,Math.max(0,H-PH));const k=S.tab+S.sub+S.fam+S.who+(S.talk?S.talk.b:'')+(S.run?S.run.phase+S.run.step:'');if(k!==pk){off=0;pk=k}paint();clear();labs.forEach(l=>{if(!l.e.classList.contains('blk'))sprites.push({s:sprite(l.e.textContent,l.e.classList.contains('say')),pos:l.pos})})},
   place,paint,at,regions:()=>reg,scroll(v){off=Math.max(0,Math.min(Math.max(0,H-PH+40),off+v));paint()},board,
@@ -1160,8 +1304,8 @@ const hands=[];vb.onclick=async()=>{try{R.xr.enabled=true;R.xr.setReferenceSpace
  R.shadowMap.enabled=false;sc.traverse(o=>{if(o.material)o.material.needsUpdate=true});VR.on=true;VR.board.visible=true;await R.xr.setSession(ses);sync();VR.place();
  ses.addEventListener('end',()=>{VR.on=false;VR.end();size();draw(true)})}catch(e){VR.on=false;R.xr.enabled=false;vb.textContent='VR isn’t available here';localize(vb,1)}};
 const mR=new T.Matrix4(),aimRay=c=>{mR.identity().extractRotation(c.matrixWorld);ray.ray.origin.setFromMatrixPosition(c.matrixWorld);ray.ray.direction.set(0,0,-1).applyMatrix4(mR);return ray};
-const vrTap=c=>{aimRay(c);const b=ray.intersectObject(VR.board)[0];if(b){const e=VR.at(b.uv);if(e&&!/INPUT|TEXTAREA|SELECT/.test(e.tagName)){const k=key;e.click();VR.paint();if(k!==key||S.talk)VR.place()}return}
- const h=ray.intersectObjects(hits)[0];if(h&&IDS.includes(h.object.userData.who)&&!S.run&&S.tab!=='finish'){const w=h.object.userData.who;if(picking())fire(S.tab==='team'?'tm':'me',w);else{fire('who',w);VR.place()}return}
+const vrTap=c=>{aimRay(c);const b=ray.intersectObject(VR.board)[0];if(b){const e=VR.at(b.uv);if(e&&!/INPUT|TEXTAREA|SELECT/.test(e.tagName)){const k=key;e.click();VR.paint();if(k!==key||S.talk||playing())VR.place()}return}
+ const h=ray.intersectObjects(hits)[0];if(h&&IDS.includes(h.object.userData.who)&&!S.run&&S.tab!=='finish'){const w=h.object.userData.who;if(picking())fire(S.tab==='team'?'tm':'me',w);else{if(!playing()){fire('who',w);VR.place()}}return}
  const q=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),new T.Vector3());if(q&&q.length()<19){rig.position.set(q.x,0,q.z)}};
 let snap=0;const vrTick=()=>{let hv=null;hands.forEach(c=>{const s=c.userData.src;aimRay(c);const b=VR.board.visible&&ray.intersectObject(VR.board)[0];c.children[0].scale.z=b?b.distance/6:1;if(b){hv=VR.at(b.uv)||hv}const a=s&&s.gamepad&&s.gamepad.axes;if(a&&a.length>3){if(b&&Math.abs(a[3])>.25)VR.scroll(a[3]*22);else if(!b&&Math.abs(a[2])>.7){if(!snap)rig.rotation.y-=Math.sign(a[2])*Math.PI/6;snap=8}}});if(snap)snap--;VR.hover(hv);VR.frame()};
 /* touch */
@@ -1172,14 +1316,14 @@ cv.addEventListener('pointermove',e=>{const o=pt.get(e.pointerId);if(!o)return;c
 const zoom=k=>{Q.r=Math.min(90,Math.max(4,Q.r*k))};
 const up=e=>{const one=pt.size===1;pt.delete(e.pointerId);pinch=0;if(e.type!=='pointerup'||!one||moved>9)return;const b=cv.getBoundingClientRect();const V2=({x:(e.clientX-b.left)/b.width*2-1,y:1-(e.clientY-b.top)/b.height*2});ray.setFromCamera(V2,cam);
  const h=ray.intersectObjects(hits)[0];if(walking()&&!S.who){if(h&&IDS.includes(h.object.userData.who))return goTo(h.object.userData.who);const q=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),new T.Vector3());if(q&&q.length()<19)walkTo(q);return}
- if(!h||S.tab==='read'||(S.tab==='team'&&S.run)||row()||S.tab==='team'&&!S.run&&S.tsub==='map'||(S.tab==='finish'&&S.proj))return;const u=h.object.userData;if(picking()){const f=u.who?A[u.who].f:u.fam;if(u.who&&!A[u.who].mix&&S.zf===f)fire(S.tab==='team'?'tm':'me',u.who);else{S.zf=f;draw(true)}return}S.tab='explore';if(u.who&&S.fam===A[u.who].f)fire('who',u.who);else fire('fam',u.who?A[u.who].f:u.fam)};
+ if(!h||S.tab==='read'||(S.tab==='team'&&S.run)||row()||S.tab==='team'&&!S.run&&S.tsub==='map'||(S.tab==='finish'&&S.proj))return;const u=h.object.userData;if(playing())return;if(picking()){const f=u.who?A[u.who].f:u.fam;if(u.who&&!A[u.who].mix&&S.zf===f)fire(S.tab==='team'?'tm':'me',u.who);else{S.zf=f;draw(true)}return}S.tab='explore';if(u.who&&S.fam===A[u.who].f)fire('who',u.who);else fire('fam',u.who?A[u.who].f:u.fam)};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('wheel',e=>{e.preventDefault();zoom(1+Math.sign(e.deltaY)*.08)},{passive:false});
 /* loop */
 const v=new T.Vector3();let t0=performance.now(),slow=0,frames=0;
 const tick=(now,noDraw)=>{const raw=(now-t0)/1000,dt=Math.min(.05,Math.max(0,raw)),t=now/1000;t0=now;
  if(!still)for(let i=0;i<sp.count;i++)sp.setY(i,Math.sin(sp.getX(i)*.35+t)*.13+Math.cos(sp.getZ(i)*.4+t*.8)*.13);sp.needsUpdate=true;
  if(!still)clouds.forEach((c,i)=>{c.position.x+=dt*.35;if(c.position.x>42)c.position.x=-42});
- all().forEach(i=>step(ppl[i],dt,t));if(mys)step(mys,dt,t);
+ all().forEach(i=>step(ppl[i],dt,t));if(playing()&&inG)gameTick(dt,t);if(mys)step(mys,dt,t);
  isl.forEach(I=>{if(I.st.visible)I.st.children[1].position.y=still?0:-((t*5)%.8)});
  rings.forEach((r,k)=>{if(r.visible){const p=ppl[S.mine[k]].g.position;r.position.set(p.x,.03,p.z)}});
  blocks.forEach(b=>{b.position.y+=(b.ty-b.position.y)*(still?1:Math.min(1,dt*7))});
